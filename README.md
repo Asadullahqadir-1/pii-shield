@@ -2,9 +2,18 @@
 
 Hides personal details before text reaches an AI model, then puts them back in the answer.
 
-Runs on your own computer with a free local model. No API key, no paid service.
+![The web page, with details in a letter covered by black labels](docs/screenshot.png)
 
-## Set up
+There are two versions:
+
+- **Web page** (`web/`): hide details, copy the safe text, then paste the AI's reply to put them
+  back. It needs no AI model and no server. A Content Security Policy stops the page from making
+  network requests, so pasted text stays in the browser.
+- **Command line** (`shield.py`): does the whole round trip with a free model on your own computer.
+
+To run the web page yourself: `python -m http.server -d web`, then open http://localhost:8000.
+
+## Set up the command line version
 
 Install [Ollama](https://ollama.com) and Python 3.11 or newer, then:
 
@@ -31,5 +40,7 @@ python shield.py letter.txt "Rewrite this politely"
 
 - **It does not find names or street addresses.** Do not treat the result as anonymous.
 - Unusual formats can slip through, so read the masked text before sharing it anywhere.
-- The automated tests (`pytest`) use a stand-in for the model. Answer quality with a real model
+- The Python and browser versions share one set of test cases (`cases.json`): run `pytest` and
+  `node --test`.
+- The automated tests use a stand-in for the model. Answer quality with a real model
   has not been measured.

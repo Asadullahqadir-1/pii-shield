@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 import shield
@@ -32,3 +35,12 @@ def test_model_never_sees_the_detail(monkeypatch):
     monkeypatch.setattr(shield, "ask", lambda system, text: seen.append(text) or f"Dear {text}")
     assert ask_privately("Rewrite", "a@b.com") == "Dear a@b.com"
     assert seen == ["[EMAIL_1]"]
+
+
+CASES = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("case", CASES, ids=range(len(CASES)))
+def test_shared_cases_also_used_by_the_web_page(case):
+    masked, table = mask(case["text"])
+    assert masked == case["masked"] and restore(masked, table) == case["text"]

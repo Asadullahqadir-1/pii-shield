@@ -1,0 +1,68 @@
+@font-face { font-family: "Public Sans"; src: url(fonts/public-sans-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Public Sans"; src: url(fonts/public-sans-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Courier Prime"; src: url(fonts/courier-prime-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+
+:root { --desk: #c9d6d3; --paper: #fff; --ink: #1b2430; --soft: #46545f; --pen: #1f3fae; --line: #93a5a4; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--ink); font: 17px/1.55 "Public Sans", system-ui, sans-serif; }
+header, main, footer { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+header { padding-top: 52px; padding-bottom: 34px; }
+h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.06; letter-spacing: -.025em; margin: 0 0 16px; max-width: 25ch; text-wrap: balance; }
+header p { margin: 0; max-width: 62ch; font-size: 18px; }
+h2 { font-size: 19px; line-height: 1.3; margin: 0; }
+
+main { display: grid; grid-template-columns: 1fr 1fr; gap: 34px 32px; align-items: start; }
+.found, .reply { grid-column: 1 / -1; }
+.bar > span { white-space: nowrap; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 10px; }
+
+textarea, .paper, .restored { font: 17px/1.75 "Courier Prime", "Courier New", monospace; overflow-wrap: anywhere; }
+textarea, input { display: block; width: 100%; color: inherit; background: #e6edeb; border: 1px solid var(--line); border-radius: 4px; }
+textarea { min-height: 330px; padding: 20px; resize: vertical; }
+input { font: inherit; padding: 10px 14px; }
+::placeholder { color: #5b6a72; opacity: 1; }
+.names { display: block; font-weight: 700; margin: 18px 0 6px; }
+.note { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
+
+/* The one loud thing on the page: a sheet of paper with black marker on it */
+.paper { min-height: 420px; padding: 38px 36px; background: var(--paper); white-space: pre-wrap;
+         box-shadow: 0 1px 0 #a9b9b6, 0 18px 30px -18px rgb(27 36 48 / .45); }
+.paper:empty::before { content: "Your safe copy appears here."; color: #5b6a72; }
+mark { font: 700 14px/1 "Public Sans", system-ui, sans-serif; color: #fff; background: #000; padding: 4px 9px 5px;
+       border-radius: 2px 5px 3px 4px; white-space: nowrap; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+.found ul { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.found li { display: grid; grid-template-columns: 140px 1fr auto; gap: 16px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.found li > span { overflow-wrap: anywhere; min-width: 0; }
+.found .shown > span:first-child { color: var(--soft); }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 32px; margin-top: 10px; }
+.reply textarea { min-height: 170px; }
+.restored { min-height: 170px; padding: 20px; white-space: pre-wrap; border: 1px dashed var(--line); border-radius: 4px; }
+.restored:empty::before { content: "The reply with your real details appears here."; color: var(--soft); }
+.restored b { font-weight: 400; background: #ffe45c; box-shadow: 0 0 0 2px #ffe45c; }
+.pair .bar { margin: 8px 0 0; }
+
+button { font: 700 16px/1.2 "Public Sans", system-ui, sans-serif; padding: 12px 18px; border-radius: 4px; border: 1px solid var(--pen);
+         background: var(--pen); color: #fff; cursor: pointer; white-space: nowrap; }
+button:hover:not(:disabled) { background: #162f86; }
+button:disabled { background: transparent; border-color: var(--line); color: var(--soft); cursor: default; }
+button.quiet { background: none; border-color: transparent; color: var(--pen); padding: 10px; text-decoration: underline; text-underline-offset: 3px; }
+button.quiet:hover:not(:disabled) { background: #bccbc8; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+a { color: var(--pen); }
+footer { margin-top: 48px; padding-bottom: 48px; font-size: 15px; color: var(--soft); }
+footer p { max-width: 72ch; margin: 0 0 8px; }
+
+@media (max-width: 800px) {
+  header, main, footer { padding-left: 18px; padding-right: 18px; }
+  header { padding-top: 32px; }
+  main, .pair { grid-template-columns: minmax(0, 1fr); }
+  textarea { min-height: 230px; }
+  .paper { min-height: 260px; padding: 26px 22px; }
+  .bar button.quiet { padding: 10px 6px; }
+  .found li { grid-template-columns: 1fr auto; gap: 2px 12px; }
+  .found li > span:nth-child(2) { grid-column: 1; }
+  .found li > button { grid-column: 2; grid-row: 1 / 3; }
+}

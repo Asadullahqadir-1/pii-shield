@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PII Shield: hide personal details before you ask an AI</title>
+<meta name="description" content="Paste a message and black out phone numbers, emails, cards and ID numbers before sharing it with an AI. Works entirely in your browser.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Black out personal details before you ask an AI</h1>
+  <p>Paste a message, share the safe copy, then put the real details back into the reply.
+     This page is blocked from sending your text anywhere.</p>
+</header>
+
+<main>
+  <section class="write">
+    <div class="bar"><h2><label for="input">1. Paste your message</label></h2>
+      <span><button type="button" class="quiet" id="sample">Use a sample</button>
+      <button type="button" class="quiet" id="clear">Clear</button></span></div>
+    <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here"></textarea>
+    <label class="names" for="words">Names and other words to hide, separated by commas</label>
+    <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, House 12">
+    <p class="note">Names and street addresses are not found automatically, so add them here.</p>
+  </section>
+
+  <section class="paper-side">
+    <div class="bar"><h2>2. Share this copy</h2>
+      <button type="button" id="copy" disabled>Copy safe text</button></div>
+    <div class="paper" id="paper" dir="auto" aria-live="off"></div>
+    <p class="note" id="summary" role="status"></p>
+  </section>
+
+  <section class="found" id="foundSection" hidden>
+    <h2>What was hidden</h2>
+    <ul id="found"></ul>
+  </section>
+
+  <section class="reply">
+    <h2><label for="reply">3. Paste the AI's reply</label></h2>
+    <div class="pair">
+      <textarea id="reply" spellcheck="false" dir="auto" placeholder="Paste the reply here, with labels such as [PHONE_1] still in it"></textarea>
+      <div>
+        <div class="restored" id="restored" dir="auto"></div>
+        <div class="bar"><p class="note" id="replyNote" role="status"></p>
+          <button type="button" id="copyReply" disabled>Copy finished text</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Finds emails, phone numbers, bank cards, IBANs, Pakistani CNICs and IP addresses. It can miss unusual formats,
+     so read the safe copy before you share it.</p>
+  <p><a href="https://github.com/Asadullahqadir-1/pii-shield">Source code on GitHub</a></p>
+</footer>
+<script type="module" src="page.js"></script>
+</body>
+</html>

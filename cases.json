@@ -1,0 +1,13 @@
+[
+  {"text": "Mail ali@example.com or call 0300 1234567 or +92 300 1234567.", "masked": "Mail [EMAIL_1] or call [PHONE_1] or [PHONE_2]."},
+  {"text": "Card 4111 1111 1111 1111, not 4111 1111 1111 1112", "masked": "Card [CARD_1], not 4111 1111 1111 1112"},
+  {"text": "CNIC 35202-1234567-1 again 35202-1234567-1", "masked": "CNIC [CNIC_1] again [CNIC_1]"},
+  {"text": "IBAN GB82 WEST 1234 5698 7654 32 is fine", "masked": "IBAN [IBAN_1] is fine"},
+  {"text": "Server 192.168.1.20 runs 999.1.1.1 and 010.1.1.1", "masked": "Server [IP_1] runs 999.1.1.1 and 010.1.1.1"},
+  {"text": "On 2026-12-23 it cost 25000 rupees", "masked": "On 2026-12-23 it cost 25000 rupees"},
+  {"text": "Old label [EMAIL_1] and a@b.com", "masked": "Old label [EMAIL_1] and [EMAIL_2]"},
+  {"text": "Write to josé@exámple.com today", "masked": "Write to [EMAIL_1] today"},
+  {"text": "فون ۰۳۰۰ ۱۲۳۴۵۶۷ ہے", "masked": "فون [PHONE_1] ہے"},
+  {"text": "Call (042) 3571 2345", "masked": "Call [PHONE_1]"},
+  {"text": "", "masked": ""}
+]
