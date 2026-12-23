@@ -2,6 +2,8 @@
 
 Hides personal details before text reaches an AI model, then puts them back in the answer.
 
+**Try it: https://pii-shield-omega.vercel.app**
+
 ![The web page, with details in a letter covered by black labels](docs/screenshot.png)
 
 There are two versions:
