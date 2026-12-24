@@ -33,7 +33,8 @@ python shield.py letter.txt "Rewrite this politely"
 
 ## How it works
 
-1. Patterns find emails, phone numbers, bank cards, IBANs, Pakistani CNICs and IP addresses.
+1. Patterns find emails, phone numbers, bank cards, IBANs, Pakistani CNICs, passport numbers and
+   IP addresses.
 2. Card numbers and IBANs must also pass their official checksum, which avoids false alarms.
 3. Each detail becomes a label such as `[EMAIL_1]`, and the model sees only the labels.
 4. The real details are put back into the reply on your computer.
@@ -41,6 +42,8 @@ python shield.py letter.txt "Rewrite this politely"
 ## Limits
 
 - **It does not find names or street addresses.** Do not treat the result as anonymous.
+- Passport numbers are found only as two capital letters and seven digits, such as `AB1234567`.
+  Other codes in that shape are hidden too. On the web page, press **Leave visible** to keep one.
 - Unusual formats can slip through, so read the masked text before sharing it anywhere.
 - The Python and browser versions share one set of test cases (`cases.json`): run `pytest` and
   `node --test`.
