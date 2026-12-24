@@ -37,6 +37,7 @@ const PATTERNS = [
   ["IBAN", `${START}[A-Z]{2}\\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?${END}`, iban],
   ["CARD", `${START}\\p{Nd}(?:[ -]?\\p{Nd}){12,18}${END}`, luhn],
   ["CNIC", `${START}\\p{Nd}{5}-\\p{Nd}{7}-\\p{Nd}${END}`],
+  ["PASSPORT", `${START}[A-Z]{2}[0-9]{7}${END}`], // no space allowed, or "RS 2500000" would match
   ["IP", `${START}\\d{1,3}(?:\\.\\d{1,3}){3}${END}`, isIp],
   ["PHONE", `(?<![\\p{L}\\p{N}_-])(?:\\+|00)?\\(?\\p{Nd}{2,4}\\)?(?:[ -]?\\p{Nd}{2,4}){2,4}(?![\\p{L}\\p{N}_-])`, isPhone],
 ];

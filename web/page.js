@@ -1,7 +1,7 @@
 import { mask, restore } from "./shield.js";
 
 const $ = id => document.getElementById(id);
-const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", IP: "IP address", NAME: "Your word" };
+const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", PASSPORT: "Passport", IP: "IP address", NAME: "Your word" };
 // Everything here is made up. The card and IBAN are published test numbers.
 const SAMPLE = `Dear support,
 

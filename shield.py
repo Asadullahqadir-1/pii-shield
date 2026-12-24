@@ -34,6 +34,7 @@ PATTERNS = [
     ("IBAN", r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b", iban),
     ("CARD", r"\b\d(?:[ -]?\d){12,18}\b", luhn),
     ("CNIC", r"\b\d{5}-\d{7}-\d\b", None),  # Pakistani national ID
+    ("PASSPORT", r"\b[A-Z]{2}[0-9]{7}\b", None),  # no space allowed, or "RS 2500000" would match
     ("IP", r"\b\d{1,3}(?:\.\d{1,3}){3}\b", is_ip),
     ("PHONE", r"(?<![\w-])(?:\+|00)?\(?\d{2,4}\)?(?:[ -]?\d{2,4}){2,4}(?![\w-])",
      lambda t: 9 <= sum(c.isdigit() for c in t) <= 15 and not re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", t)),

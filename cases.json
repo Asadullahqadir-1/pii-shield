@@ -9,5 +9,7 @@
   {"text": "Write to josé@exámple.com today", "masked": "Write to [EMAIL_1] today"},
   {"text": "فون ۰۳۰۰ ۱۲۳۴۵۶۷ ہے", "masked": "فون [PHONE_1] ہے"},
   {"text": "Call (042) 3571 2345", "masked": "Call [PHONE_1]"},
+  {"text": "Passport AB1234567 expires soon", "masked": "Passport [PASSPORT_1] expires soon"},
+  {"text": "Not passports: RS 2500000, PKR2500000, AB123456, AB12345678, ab1234567", "masked": "Not passports: RS 2500000, PKR2500000, AB123456, AB12345678, ab1234567"},
   {"text": "", "masked": ""}
 ]
