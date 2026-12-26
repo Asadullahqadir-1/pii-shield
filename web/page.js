@@ -1,21 +1,8 @@
 import { mask, restore, split, suggestAddresses, suggestNames } from "./shield.js";
 import { readFile } from "./files.js";
+import { setLanguage, t } from "./i18n.js";
 
 const $ = id => document.getElementById(id);
-const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", ACCOUNT: "Account", PASSPORT: "Passport", IP: "IP address", NAME: "Your word",
-  DOB: "Birth date", TAX: "Tax number", PLATE: "Number plate", SECRET: "Password or key", ADDRESS: "Address", DETAIL: "Your choice" };
-// Everything here is made up. The card and IBAN are published test numbers.
-const SAMPLE = `Dear support,
-
-My name is Ayesha Khan and I was charged twice for order 88213 on 2026-11-04.
-
-Please call me on 0300 1234567 or write to ayesha.khan@example.com. I paid with card 4111 1111 1111 1111 and my CNIC is 35202-1234567-1.
-
-The refund can go to GB82 WEST 1234 5698 7654 32.
-
-Thank you,
-Ayesha Khan`;
-
 const keep = new Set(); // found details that the person wants to leave visible
 let picked = []; // [kind, text] of addresses and selected words that the person chose to hide
 let current = { text: "", table: new Map() };
@@ -44,16 +31,15 @@ function update() {
   $("copy").disabled = !text.trim();
   const n = current.table.size;
   $("summary").textContent = !text.trim() ? "" :
-    n ? `${n} ${n === 1 ? "detail" : "details"} hidden. Read it through once before you share it.`
-      : "Nothing was hidden. Check for names or addresses yourself.";
+    n ? n === 1 ? t("oneHidden") : t("manyHidden", n) : t("noneHidden");
 
   $("foundSection").hidden = !everything.table.size;
   $("found").replaceChildren(...[...everything.table].map(([token, value]) => {
     const shown = keep.has(value);
     const row = el("li", "", shown ? "shown" : "");
-    const button = el("button", shown ? "Hide it" : "Leave visible", "quiet");
+    const button = el("button", t(shown ? "hideIt" : "leave"), "quiet");
     button.type = "button";
-    button.setAttribute("aria-label", `${shown ? "Hide" : "Leave visible:"} ${value}`);
+    button.setAttribute("aria-label", `${button.textContent}: ${value}`);
     button.onclick = () => {
       const own = picked.findIndex(([, chosen]) => sameWords(chosen, value));
       if (own >= 0) picked.splice(own, 1); else shown ? keep.delete(value) : keep.add(value);
@@ -61,7 +47,9 @@ function update() {
       update();
       ($("found").children[at]?.querySelector("button") ?? $("input")).focus();
     };
-    row.append(el("span", KINDS[token.slice(1, token.lastIndexOf("_"))]), el("span", value), button);
+    const shownValue = el("span", value);
+    shownValue.dir = "auto";
+    row.append(el("span", t(token.slice(1, token.lastIndexOf("_")))), shownValue, button);
     return row;
   }));
   suggest(everything.text);
@@ -72,7 +60,7 @@ function update() {
 function suggest(text) {
   const names = suggestNames(text).slice(0, 12), addresses = suggestAddresses(text).slice(0, 6);
   const offer = (value, hide) => {
-    const button = el("button", `Hide ${value.split(/\s+/).join(" ")}`, "quiet");
+    const button = el("button", t("hide", value.split(/\s+/).join(" ")), "quiet");
     button.type = "button";
     button.onclick = () => {
       hide();
@@ -82,7 +70,7 @@ function suggest(text) {
     return button;
   };
   $("suggestions").hidden = !names.length && !addresses.length;
-  $("suggestions").replaceChildren(el("span", "Still visible. Is this personal?"),
+  $("suggestions").replaceChildren(el("span", t("suggest")),
     ...names.map(name => offer(name, () => {
       $("words").value = [$("words").value.trim().replace(/[,،]+$/, ""), name].filter(Boolean).join(", ");
     })),
@@ -121,8 +109,8 @@ function hideSelected() {
     $("input").setSelectionRange($("input").selectionEnd, $("input").selectionEnd);
     update();
   }
-  $("pickNote").textContent = words ? `Hidden: ${words.length > 60 ? words.slice(0, 60) + "…" : words}`
-    : words === null ? "That part has a hidden detail in it. Select only visible words." : "Select some words first, in your message or in the safe copy.";
+  $("pickNote").textContent = words ? t("hidden", words.length > 60 ? words.slice(0, 60) + "…" : words)
+    : t(words === null ? "hasLabel" : "selectFirst");
 }
 
 function reset(text = "", words = "") {
@@ -141,41 +129,32 @@ function updateReply() {
   const present = new Set(split(reply, current.table).map(p => p.label));
   const missing = [...current.table.keys()].filter(token => !present.has(token));
   $("replyNote").textContent = !reply.trim() || !current.table.size ? "" :
-    missing.length ? `Not in the reply: ${missing.join(", ")}. That may be fine.` : "Every detail is back in place.";
+    missing.length ? t("missing", missing.join(", ")) : t("allBack");
 }
 
 async function copy(button, text) {
-  const label = button.dataset.label ??= button.textContent;
   try {
     await navigator.clipboard.writeText(text);
-    button.textContent = "Copied";
+    button.textContent = t("copied");
   } catch {
-    button.textContent = "Select and copy by hand";
+    button.textContent = t("copyByHand");
   }
-  setTimeout(() => { button.textContent = label; }, 1800);
+  setTimeout(() => { button.textContent = t(button.dataset.t); }, 1800);
 }
 
 $("input").oninput = $("words").oninput = update;
 $("reply").oninput = updateReply;
 $("copy").onclick = () => copy($("copy"), current.text);
 $("copyReply").onclick = () => copy($("copyReply"), restore($("reply").value, current.table));
-const PROBLEMS = {
-  tooLarge: "That file is too large. Copy the part you need and paste it instead.",
-  noText: "No text was found. If it is a scan or a photo, the page cannot read it.",
-  notReadable: "That file cannot be read. Use a Word (.docx), PDF or text file.",
-  damaged: "That file is damaged, or it is not a real Word or PDF file.",
-  locked: "That PDF needs a password. Open it, copy the text and paste it here.",
-};
-
 async function openFile(file) {
   if (!file) return;
-  $("pickNote").textContent = `Reading ${file.name}…`;
+  $("pickNote").textContent = t("reading", file.name);
   try {
     const text = await readFile(file);
     reset(text);
-    $("pickNote").textContent = `Opened ${file.name}. Only its text is used, without pictures.`;
+    $("pickNote").textContent = t("opened", file.name);
   } catch (problem) {
-    $("pickNote").textContent = PROBLEMS[problem.code] ?? PROBLEMS.notReadable;
+    $("pickNote").textContent = t(problem.code ?? "notReadable");
   }
 }
 
@@ -189,6 +168,24 @@ document.ondrop = event => {
 };
 $("pick").onmousedown = event => event.preventDefault(); // keeps the selection
 $("pick").onclick = hideSelected;
-$("sample").onclick = () => reset(SAMPLE, "Ayesha Khan");
+$("sample").onclick = () => reset(t("sampleText"), t("sampleName"));
 $("clear").onclick = () => { reset(); $("input").focus(); };
+
+function show(language) {
+  setLanguage(language);
+  // The button is written in the language that it switches to
+  const other = language === "ur" ? "en" : "ur";
+  $("language").textContent = other === "ur" ? "اردو" : "English";
+  $("language").lang = other;
+  $("language").onclick = () => {
+    try { localStorage.setItem("language", other); } catch { /* private windows may not allow it */ }
+    $("pickNote").textContent = "";
+    show(other);
+  };
+  update();
+}
+
+let language = navigator.language.startsWith("ur") ? "ur" : "en";
+try { language = localStorage.getItem("language") ?? language; } catch { /* private windows may not allow it */ }
+show(language);
 $("sample").click(); // show how it works straight away

@@ -47,5 +47,6 @@
   {"text": "Monday Ali came", "names": ["Ali"], "addresses": []},
   {"text": "ali2", "names": [], "addresses": []},
   {"text": "Allama Iqbal Hospital", "names": [], "addresses": []},
-  {"text": "She is at House 12, Street 5, Lahore. He is not.", "names": [], "addresses": ["House 12, Street 5, Lahore"]}
+  {"text": "She is at House 12, Street 5, Lahore. He is not.", "names": [], "addresses": ["House 12, Street 5, Lahore"]},
+  {"text": "Dear Bilal Ahmed, hello", "names": ["Bilal Ahmed"], "addresses": []}
 ]

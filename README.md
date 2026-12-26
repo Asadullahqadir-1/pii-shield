@@ -8,10 +8,12 @@ Hides personal details before text reaches an AI model, then puts them back in t
 
 There are two versions:
 
-- **Web page** (`web/`): paste a text or open a Word, PDF or text file, hide details, copy the safe text, then paste the AI's reply to put them
-  back. It needs no AI model and no server. A Content Security Policy stops the page from making
-  network requests, so pasted text stays in the browser.
+- **Web page** (`web/`): paste a text or open a Word, PDF or text file, copy the safe text, then paste
+  the AI's reply to put the details back. It needs no AI model and no server. A Content Security
+  Policy stops the page from sending anything, so your text stays in the browser.
 - **Command line** (`shield.py`): does the whole round trip with a free model on your own computer.
+
+The web page is in English and Urdu.
 
 To run the web page yourself: `python -m http.server -d web`, then open http://localhost:8000.
 

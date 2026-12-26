@@ -240,7 +240,7 @@ KNOWN = set((Path(__file__).parent / "web" / "names.js").read_text(encoding="utf
 PARTICLES = set("bin bint ul ur al de van von".split())
 # Words that often have a capital letter next to a name, but are not part of it
 NOT_PART = NOT_NAMES | set(
-    "hi hello hey i he she we they my our your his her this that these those a an in on at by for from with and or "
+    "dear hi hello hey i he she we they my our your his her this that these those a an in on at by for from with and or "
     "but if when where who what why how as so please call ask tell meet contact email mail text send give see let can will is are was were has have had do "
     "did does yes no ok thank best kind today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may "
     "june july august september october november december cc bcc re fwd subject name phone cnic address".split())

@@ -10,57 +10,58 @@
 </head>
 <body>
 <header>
-  <h1>Black out personal details before you ask an AI</h1>
-  <p>Paste a message, share the safe copy, then put the real details back into the reply.
+  <button type="button" class="quiet" id="language"></button>
+  <h1 data-t="heading">Black out personal details before you ask an AI</h1>
+  <p data-t="intro">Paste a message, share the safe copy, then put the real details back into the reply.
      This page is blocked from sending your text anywhere.</p>
 </header>
 
 <main>
   <section class="write">
-    <div class="bar"><h2><label for="input">1. Paste your message</label></h2>
-      <span><button type="button" class="quiet" id="sample">Use a sample</button>
-      <button type="button" class="quiet" id="clear">Clear</button></span></div>
-    <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here, or drop a Word, PDF or text file"></textarea>
-    <div class="tools"><button type="button" class="quiet" id="open">Open a file</button>
+    <div class="bar"><h2><label for="input" data-t="step1">1. Paste your message</label></h2>
+      <span><button type="button" class="quiet" id="sample" data-t="sample">Use a sample</button>
+      <button type="button" class="quiet" id="clear" data-t="clear">Clear</button></span></div>
+    <textarea id="input" spellcheck="false" dir="auto" data-hint="inputHint"></textarea>
+    <div class="tools"><button type="button" class="quiet" id="open" data-t="open">Open a file</button>
       <input type="file" id="file" accept=".docx,.pdf,.txt,.md,.csv,text/plain" hidden>
-      <button type="button" class="quiet" id="pick">Hide selected words</button>
+      <button type="button" class="quiet" id="pick" data-t="pick">Hide selected words</button>
       <p class="note" id="pickNote" role="status"></p></div>
-    <label class="names" for="words">Names to hide, separated by commas</label>
-    <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, Bilal">
+    <label class="names" for="words" data-t="words">Names to hide, separated by commas</label>
+    <input id="words" autocomplete="off" dir="auto" data-hint="wordsHint">
     <div class="note suggestions" id="suggestions" role="status" hidden></div>
-    <p class="note">Only some names and addresses are suggested. For anything else, select the words above and press Hide selected words.</p>
+    <p class="note" data-t="wordsNote">Only some names and addresses are suggested. For anything else, select the words above and press Hide selected words.</p>
   </section>
 
   <section class="paper-side">
-    <div class="bar"><h2>2. Share this copy</h2>
-      <button type="button" id="copy" disabled>Copy safe text</button></div>
-    <div class="paper" id="paper" dir="auto" aria-live="off"></div>
+    <div class="bar"><h2 data-t="step2">2. Share this copy</h2>
+      <button type="button" id="copy" data-t="copy" disabled>Copy safe text</button></div>
+    <div class="paper" id="paper" data-empty-key="paperHint" dir="auto" aria-live="off"></div>
     <p class="note" id="summary" role="status"></p>
   </section>
 
   <section class="found" id="foundSection" hidden>
-    <h2>What was hidden</h2>
+    <h2 data-t="found">What was hidden</h2>
     <ul id="found"></ul>
   </section>
 
   <section class="reply">
-    <h2><label for="reply">3. Paste the AI's reply</label></h2>
+    <h2><label for="reply" data-t="step3">3. Paste the AI's reply</label></h2>
     <div class="pair">
-      <textarea id="reply" spellcheck="false" dir="auto" placeholder="Paste the reply here, with labels such as [PHONE_1] still in it"></textarea>
+      <textarea id="reply" spellcheck="false" dir="auto" data-hint="replyHint"></textarea>
       <div>
-        <div class="restored" id="restored" dir="auto"></div>
+        <div class="restored" id="restored" data-empty-key="restoredHint" dir="auto"></div>
         <div class="bar"><p class="note" id="replyNote" role="status"></p>
-          <button type="button" id="copyReply" disabled>Copy finished text</button></div>
+          <button type="button" id="copyReply" data-t="copyReply" disabled>Copy finished text</button></div>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <p>Finds emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs, passport
+  <p data-t="finds">Finds emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs, passport
      numbers, tax numbers, birth dates, number plates, passwords, API keys and IP addresses. It can miss unusual formats,
      so read the safe copy before you share it.</p>
-  <p><a href="https://github.com/Asadullahqadir-1/pii-shield">Source code on GitHub</a></p>
+  <p><a href="https://github.com/Asadullahqadir-1/pii-shield" data-t="source">Source code on GitHub</a></p>
 </footer>
 <script type="module" src="page.js"></script>
 </body>
