@@ -46,9 +46,9 @@ def test_shared_cases_also_used_by_the_web_page(case):
     assert masked == case["masked"] and restore(masked, table) == case["text"]
 
 
-def test_likely_names_are_suggested():
-    for case in json.loads((Path(__file__).parent / "names.json").read_text(encoding="utf-8")):
-        assert shield.suggest_names(case["text"]) == case["names"]
+def test_likely_names_and_addresses_are_suggested():
+    for case in json.loads((Path(__file__).parent / "suggestions.json").read_text(encoding="utf-8")):
+        assert (shield.suggest_names(case["text"]), shield.suggest_addresses(case["text"])) == (case["names"], case["addresses"])
 
 
 @pytest.mark.parametrize("label", ["[EMAIL_1]", "[email_1]", "[EMAIL 1]", "[ EMAIL_1 ]", r"\[EMAIL\_1\]", "EMAIL_1"])
@@ -79,3 +79,14 @@ def test_chosen_phrases_are_hidden_also_with_an_email_address_inside():
     text = "House 12, Street 5 (near ali@example.com). Alison"
     masked, table = mask(text, phrases=[("ADDRESS", "House 12, Street 5"), ("DETAIL", "(near ali@example.com)"), ("DETAIL", "Al")])
     assert masked == "[ADDRESS_1] [DETAIL_1]. Alison" and restore(masked, table) == text
+
+
+def test_an_address_can_be_hidden_from_the_command_line(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "letter.txt"
+    path.write_text("Send it to House 12,\nStreet 5, Lahore today", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["shield.py", str(path)])
+    shield.main()
+    assert '--hide "House 12, Street 5, Lahore"' in capsys.readouterr().err
+    monkeypatch.setattr("sys.argv", ["shield.py", str(path), "--words", "Ali", "--hide", "House 12, Street 5, Lahore"])
+    shield.main()
+    assert capsys.readouterr() == ("Send it to [DETAIL_1] today\n", "")

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { mask, restore, suggestNames } from "./shield.js";
+import { mask, restore, suggestAddresses, suggestNames } from "./shield.js";
 
 const cases = JSON.parse(readFileSync(new URL("../cases.json", import.meta.url), "utf8"));
 
@@ -23,9 +23,9 @@ test("a value the user wants to keep stays visible", () => {
   assert.equal(mask("a@b.com c@d.com", { keep: new Set(["a@b.com"]) }).text, "a@b.com [EMAIL_1]");
 });
 
-const names = JSON.parse(readFileSync(new URL("../names.json", import.meta.url), "utf8"));
-test("likely names are suggested", () => {
-  for (const { text, names: expected } of names) assert.deepEqual(suggestNames(text), expected);
+const suggestions = JSON.parse(readFileSync(new URL("../suggestions.json", import.meta.url), "utf8"));
+test("likely names and addresses are suggested", () => {
+  for (const { text, names, addresses } of suggestions) assert.deepEqual([suggestNames(text), suggestAddresses(text)], [names, addresses], text);
 });
 
 test("labels that the AI changed a little are still replaced", () => {

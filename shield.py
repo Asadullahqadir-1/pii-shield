@@ -1,4 +1,4 @@
-"""Usage: python shield.py letter.txt "Rewrite this politely" [--words "Ayesha Khan, House 12"]
+"""Usage: python shield.py letter.txt "Rewrite this politely" [--words "Ayesha Khan, Bilal"] [--hide "House 12, Street 5"]
        python shield.py letter.txt            only shows the masked text"""
 import re
 import sys
@@ -7,7 +7,7 @@ from pathlib import Path
 
 from llm import ask, run_cli
 
-# The same rules as web/shield.js. cases.json and names.json are run against both, so they cannot drift apart.
+# The same rules as web/shield.js. cases.json and suggestions.json are run against both, so they cannot drift apart.
 START, END = r"(?<!\w)", r"(?!\w)"
 # Text copied from Word and websites has special spaces and long dashes
 G = r"[ \u00a0\u2007\u2009\u202f\-\u2010-\u2015\u2212]"
@@ -187,7 +187,7 @@ def label_of(m: re.Match) -> str:
 def any_of(kind: str, phrases: list[str]) -> list[tuple]:
     """A rule for exactly these phrases. The ends must be whole words, so that hiding "Ali" leaves "Alison" alone."""
     phrases = sorted(filter(None, (p.strip() for p in phrases)), key=len, reverse=True)
-    whole = [(START if re.match(r"\w", p) else "") + re.escape(p) + (END if re.search(r"\w\Z", p) else "") for p in phrases]
+    whole = [(START if re.match(r"\w", p) else "") + r"\s+".join(map(re.escape, p.split())) + (END if re.search(r"\w\Z", p) else "") for p in phrases]
     return [(kind, f"(?:{'|'.join(whole)})", None, re.IGNORECASE)] if whole else []
 
 
@@ -235,9 +235,60 @@ NOT_NAMES = set("sir madam team support customer hiring manager friend friends a
                 "teacher doctor professor mr mrs ms miss dr prof hr human you the to it is not sent regards thanks".split())
 
 
-def suggest_names(text: str) -> list[str]:
-    """Words that are probably names, judging by what comes before them. A person has to confirm each one."""
+# Common names, from the same file that the web page uses
+KNOWN = set((Path(__file__).parent / "web" / "names.js").read_text(encoding="utf-8").split("`")[1].split())
+PARTICLES = set("bin bint ul ur al de van von".split())
+# Words that often have a capital letter next to a name, but are not part of it
+NOT_PART = NOT_NAMES | set(
+    "hi hello hey i he she we they my our your his her this that these those a an in on at by for from with and or "
+    "but if when where who what why how as so please call ask tell meet contact email mail text send give see let can will is are was were has have had do "
+    "did does yes no ok thank best kind today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may "
+    "june july august september october november december cc bcc re fwd subject name phone cnic address".split())
+# "Iqbal Town" and "Ali Hospital" are places
+PLACES = set(
+    "road street avenue lane town colony city district village bazaar bazar market mall plaza park garden gardens chowk hospital "
+    "clinic school college university academy institute library museum mosque masjid airport station stadium bank company ltd limited foundation trust "
+    "tower towers heights block sector phase house".split())
+WORD = re.compile(rf"(?<![\w@.]){LETTER}(?:{LETTER}|['’])*(?:-{LETTER}(?:{LETTER}|['’])*)*(?![\d_@])")
+
+
+def known_names(text: str) -> list[tuple[int, str]]:
+    """Runs of words with capital letters that contain a common name. Common names are also found in small letters."""
+    runs, end = [], -1
+    for m in WORD.finditer(text):
+        low = re.sub(r"['’]s\Z", "", m.group().lower())
+        word = (m.start(), m.group(), low, low in KNOWN)
+        if word[3] or low in PARTICLES or re.match(UPPER, m.group()):
+            if runs and m.start() == end + 1 and text[end] == " ":
+                runs[-1].append(word)
+            else:
+                runs.append([word])
+            end = m.end()
     found = []
+    for run in runs:
+        if not any(known for *_, known in run) or any(low in PLACES for _, _, low, _ in run):
+            continue
+        extra = lambda w: not w[3] and (w[2] in NOT_PART or w[2] in PARTICLES)
+        while run and extra(run[0]):
+            run = run[1:]
+        while run and extra(run[-1]):
+            run = run[:-1]
+        groups = [run]
+        if len(run) > 4 or any(w[2] in NOT_PART and not w[3] for w in run):
+            # In a text written in capitals every word looks like a name, so take only the ones on the list
+            groups = [[]]
+            for w in run:
+                groups[-1].append(w) if w[3] else groups.append([])
+        for g in filter(None, groups):
+            initial = re.search(rf"(?<!\w){UPPER}\. \Z", text[max(0, g[0][0] - 5):g[0][0]])  # "M. Ahmed"
+            before = initial.group() if initial else ""
+            found.append((g[0][0] - len(before), before + re.sub(r"['’]s\Z", "", " ".join(w[1] for w in g))))
+    return found
+
+
+def suggest_names(text: str) -> list[str]:
+    """Words that are probably names, judging by a list and by what comes before them. A person has to confirm each one."""
+    found = known_names(text)
     for lead in LEADS:
         for m in lead.finditer(text):
             if (name := NAME.match(text, m.end())) and name.group().split(" ")[0].lower() not in NOT_NAMES:
@@ -249,23 +300,63 @@ def suggest_names(text: str) -> list[str]:
     return list(dict.fromkeys(name for _, name in sorted(found, key=lambda f: f[0])))
 
 
-def ask_privately(instruction: str, text: str, words: list[str] = ()) -> str:
-    masked, table = mask(text, words)
+def one_of(words: str) -> str:
+    return f"(?:{'|'.join(map(any_case, words.split()))})"
+
+
+UPPER_WORD = rf"{UPPER}(?:\.|(?:{LETTER}|['’\-])*)"
+NUMBER = r"(?: ?(?:[Nn][Oo]\.?|[Nn]umber|#))?[ :#.\-]{0,3}"
+HOME = (rf"{START}(?:{one_of('house flat apartment apt plot villa')}|[Pp]\.? ?[Oo]\.? ?[Bb]ox)\.?{NUMBER}(?:[A-Za-z]-?)?"
+        rf"[0-9]{{1,5}}(?:[\-/]?[A-Za-z0-9]{{1,4}})?{END}")
+PART = (rf"{START}{one_of('street st gali lane block sector phase shop office suite floor room mohalla road')}\.?{NUMBER}"
+        rf"(?:[0-9]{{1,4}}[A-Za-z]?|[A-Z](?:[\-/]?[0-9]{{1,3}})?)(?:/[0-9]{{1,3}})?{END}")
+ROAD = (rf"{START}[0-9]{{1,5}}[A-Za-z]?,? (?:{UPPER_WORD} ){{1,3}}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd"
+        rf"|Court|Ct|Way|Place|Close|Square|Crescent|Terrace){END}")
+UK = r"[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}"
+AREA = (rf"(?!(?:Regards|Thank|Best|Dear|Sincerely|Yours|Kind|I|My|Please|The|We|It|Call|Phone|Email|Mobile){END})"
+        rf"{UPPER_WORD}(?: {UPPER_WORD}){{0,3}}(?: {UK}|[ \-][0-9]{{4,6}})?{END}")
+POSTCODE = rf"(?:[0-9]{{5,6}}|{UK}|[A-Z]-?[0-9]{{1,2}}(?:/[0-9]{{1,2}})?){END}"  # also Islamabad sectors, such as F-10/3
+ADDRESS = re.compile(rf"(?:{HOME}|{PART}|{ROAD})(?:,[ \t]*\n?[ \t]*(?:{HOME}|{PART}|{ROAD}|{POSTCODE}|{AREA})|[ \t]{{1,2}}(?:{HOME}|{PART}))*")
+NUMBERED, CERTAIN = re.compile(rf"{HOME}|{PART}|{ROAD}"), re.compile(rf"{HOME}|{ROAD}")
+URDU_ADDRESS = re.compile(rf"{START}(?:مکان|فلیٹ|پلاٹ)(?: نمبر)? ?\d{{1,5}}{END}"
+                          rf"(?:[،,](?: ?(?!(?:میں|ہے|ہوں|ہیں|کے|پر|سے|اور|کا|کی|کو|نے|تک|رہتا|رہتی){END})[^\W_]+){{1,4}}{END}){{0,4}}")
+
+
+def suggest_addresses(text: str) -> list[str]:
+    """Texts that are probably street addresses. A person has to confirm each one."""
+    found = []
+    for m in ADDRESS.finditer(text):
+        # "Room 12" alone can be anything, but "Block 7, Street 3" cannot. "the flat 5" has no capital letter.
+        parts, commas = len(NUMBERED.findall(m.group())), m.group().count(",")
+        if parts > 1 or commas > 1 or (CERTAIN.search(m.group()) and (commas or not re.match(LOWER, m.group()))):
+            found.append((m.start(), re.sub(r"[ .\-]+\Z", "", m.group())))
+    found += [(m.start(), m.group()) for m in URDU_ADDRESS.finditer(text)]
+    return list(dict.fromkeys(address for _, address in sorted(found, key=lambda f: f[0])))
+
+
+def ask_privately(instruction: str, text: str, words: list[str] = (), phrases: list[tuple[str, str]] = ()) -> str:
+    masked, table = mask(text, words, phrases)
     reply = ask(f"{instruction}\nKeep labels such as [EMAIL_1] exactly as they are.", masked)
     return restore(reply, table)
 
 
 def main():
-    args, words = sys.argv[1:], []
-    if len(args) > 2 and args[-2] == "--words":
-        args, words = args[:-2], re.split(r"[,،\n]", args[-1])
-    if len(args) not in (1, 2) or args[-1] == "--words":
+    args, words, phrases = sys.argv[1:], [], []
+    while len(args) > 2 and args[-2] in ("--words", "--hide"):
+        if args[-2] == "--words":
+            words += re.split(r"[,،\n]", args[-1])
+        else:
+            phrases.append(("DETAIL", args[-1]))
+        args = args[:-2]
+    if len(args) not in (1, 2) or args[-1].startswith("--"):
         sys.exit(__doc__)
     text = Path(args[0]).read_text(encoding="utf-8")
-    if names := suggest_names(mask(text, words)[0]):
-        print(f'These may be names and are not hidden: {", ".join(names)}\n'
-              f'To hide them, add: --words "{", ".join(filter(None, [*map(str.strip, words), *names]))}"\n', file=sys.stderr)
-    print(ask_privately(args[1], text, words) if len(args) == 2 else mask(text, words)[0])
+    masked = mask(text, words, phrases)[0]
+    names, addresses = suggest_names(masked), suggest_addresses(masked)
+    if names or addresses:
+        options = ([f'--words "{", ".join(names)}"'] if names else []) + [f'--hide "{" ".join(a.split())}"' for a in addresses]
+        print(f"These may be names or addresses, and are not hidden. To hide them, add:\n  {' '.join(options)}\n", file=sys.stderr)
+    print(ask_privately(args[1], text, words, phrases) if len(args) == 2 else masked)
 
 
 if __name__ == "__main__":

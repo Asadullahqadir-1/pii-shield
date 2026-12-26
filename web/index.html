@@ -21,10 +21,12 @@
       <span><button type="button" class="quiet" id="sample">Use a sample</button>
       <button type="button" class="quiet" id="clear">Clear</button></span></div>
     <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here"></textarea>
-    <label class="names" for="words">Names and other words to hide, separated by commas</label>
-    <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, House 12">
+    <div class="tools"><button type="button" class="quiet" id="pick">Hide selected words</button>
+      <p class="note" id="pickNote" role="status"></p></div>
+    <label class="names" for="words">Names to hide, separated by commas</label>
+    <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, Bilal">
     <div class="note suggestions" id="suggestions" role="status" hidden></div>
-    <p class="note">Only some names are suggested, and street addresses are never found, so add them here.</p>
+    <p class="note">Only some names and addresses are suggested. For anything else, select the words above and press Hide selected words.</p>
   </section>
 
   <section class="paper-side">
@@ -53,8 +55,8 @@
 </main>
 
 <footer>
-  <p>Finds emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs,
-     passport numbers and IP addresses. It can miss unusual formats,
+  <p>Finds emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs, passport
+     numbers, tax numbers, birth dates, number plates, passwords, API keys and IP addresses. It can miss unusual formats,
      so read the safe copy before you share it.</p>
   <p><a href="https://github.com/Asadullahqadir-1/pii-shield">Source code on GitHub</a></p>
 </footer>

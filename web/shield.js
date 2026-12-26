@@ -1,4 +1,6 @@
-// The same rules as shield.py. cases.json and names.json are run against both, so they cannot drift apart.
+import { NAMES } from "./names.js";
+
+// The same rules as shield.py. cases.json and suggestions.json are run against both, so they cannot drift apart.
 
 const W = "[\\p{L}\\p{N}_]"; // JavaScript's \w and \b only understand English letters
 const START = `(?<!${W})`, END = `(?!${W})`;
@@ -139,7 +141,7 @@ const labelOf = m => `[${(m[1] ?? m[3]).toUpperCase()}_${Number(plain(m[2] ?? m[
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // The ends must be whole words, so that hiding "Ali" leaves "Alison" alone
-const whole = phrase => (/^[\p{L}\p{N}_]/u.test(phrase) ? START : "") + escape(phrase) + (/[\p{L}\p{N}_]$/u.test(phrase) ? END : "");
+const whole = phrase => (/^[\p{L}\p{N}_]/u.test(phrase) ? START : "") + phrase.split(/\s+/).map(escape).join("\\s+") + (/[\p{L}\p{N}_]$/u.test(phrase) ? END : "");
 const anyOf = (kind, phrases) => phrases.length ? [[kind, `(?:${phrases.map(whole).join("|")})`, null, "giu"]] : [];
 
 /** Returns { text, table }. `words` are names to hide, `phrases` are [kind, text] pairs to hide,
@@ -201,9 +203,50 @@ const LEADS = [
 const NOT_NAMES = new Set(("sir madam team support customer hiring manager friend friends all concern colleague colleagues student students "
   + "teacher doctor professor mr mrs ms miss dr prof hr human you the to it is not sent regards thanks").split(" "));
 
-/** Words that are probably names, judging by what comes before them. A person has to confirm each one. */
-export function suggestNames(text) {
+const KNOWN = new Set(NAMES.split(/\s+/).filter(Boolean));
+const PARTICLES = new Set("bin bint ul ur al de van von".split(" "));
+// Words that often have a capital letter next to a name, but are not part of it
+const NOT_PART = new Set([...NOT_NAMES, ...("hi hello hey i he she we they my our your his her this that these those a an in on at by for from with and or "
+  + "but if when where who what why how as so please call ask tell meet contact email mail text send give see let can will is are was were has have had do "
+  + "did does yes no ok thank best kind today tomorrow yesterday monday tuesday wednesday thursday friday saturday sunday january february march april may "
+  + "june july august september october november december cc bcc re fwd subject name phone cnic address").split(" ")]);
+// "Iqbal Town" and "Ali Hospital" are places
+const PLACES = new Set(("road street avenue lane town colony city district village bazaar bazar market mall plaza park garden gardens chowk hospital "
+  + "clinic school college university academy institute library museum mosque masjid airport station stadium bank company ltd limited foundation trust "
+  + "tower towers heights block sector phase house").split(" "));
+
+/** Runs of words with capital letters that contain a common name. Common names are also found in small letters. */
+function knownNames(text) {
+  const runs = [];
+  let end = -1;
+  for (const m of text.matchAll(/(?<![\p{L}\p{N}_@.])\p{L}[\p{L}'’]*(?:-\p{L}[\p{L}'’]*)*(?![\p{N}_@])/gu)) {
+    const low = m[0].toLowerCase().replace(/['’]s$/, "");
+    const word = { at: m.index, text: m[0], low, known: KNOWN.has(low), joins: PARTICLES.has(low) };
+    if (word.known || word.joins || /^\p{Lu}/u.test(m[0])) {
+      if (runs.length && m.index === end + 1 && text[end] === " ") runs.at(-1).push(word); else runs.push([word]);
+      end = m.index + m[0].length;
+    }
+  }
   const found = [];
+  for (let run of runs) {
+    if (!run.some(w => w.known) || run.some(w => PLACES.has(w.low))) continue;
+    const extra = w => !w.known && (NOT_PART.has(w.low) || w.joins);
+    while (run.length && extra(run[0])) run = run.slice(1);
+    while (run.length && extra(run.at(-1))) run = run.slice(0, -1);
+    // In a text written in capitals every word looks like a name, so take only the ones on the list
+    const groups = run.length <= 4 && !run.some(w => NOT_PART.has(w.low) && !w.known) ? [run]
+      : run.reduce((all, w) => { w.known ? all.at(-1).push(w) : all.push([]); return all; }, [[]]).filter(g => g.length);
+    for (const g of groups.filter(g => g.length)) {
+      const initial = text.slice(Math.max(0, g[0].at - 5), g[0].at).match(/(?<![\p{L}\p{N}_])\p{Lu}\. $/u)?.[0] ?? ""; // "M. Ahmed"
+      found.push([g[0].at - initial.length, initial + g.map(w => w.text).join(" ").replace(/['’]s$/, "")]);
+    }
+  }
+  return found;
+}
+
+/** Words that are probably names, judging by a list and by what comes before them. A person has to confirm each one. */
+export function suggestNames(text) {
+  const found = knownNames(text);
   for (const lead of LEADS) {
     for (const m of text.matchAll(lead)) {
       NAME.lastIndex = m.index + m[0].length;
@@ -216,4 +259,29 @@ export function suggestNames(text) {
   }
   for (const m of text.matchAll(/میرا نام ([\p{L} ]{2,40}?) ہے/gu)) found.push([m.index, m[1]]);
   return [...new Set(found.sort((a, b) => a[0] - b[0]).map(([, name]) => name))];
+}
+
+const oneOf = words => `(?:${words.map(anyCase).join("|")})`;
+const UPPER_WORD = "\\p{Lu}(?:\\.|[\\p{L}'’\\-]*)";
+const NUMBER = `(?: ?(?:[Nn][Oo]\\.?|[Nn]umber|#))?[ :#.\\-]{0,3}`;
+const HOME = `${START}(?:${oneOf(["house", "flat", "apartment", "apt", "plot", "villa"])}|[Pp]\\.? ?[Oo]\\.? ?[Bb]ox)\\.?${NUMBER}(?:[A-Za-z]-?)?[0-9]{1,5}(?:[\\-/]?[A-Za-z0-9]{1,4})?${END}`;
+const PART = `${START}${oneOf(["street", "st", "gali", "lane", "block", "sector", "phase", "shop", "office", "suite", "floor", "room", "mohalla", "road"])}\\.?${NUMBER}(?:[0-9]{1,4}[A-Za-z]?|[A-Z](?:[\\-/]?[0-9]{1,3})?)(?:/[0-9]{1,3})?${END}`;
+const ROAD = `${START}[0-9]{1,5}[A-Za-z]?,? (?:${UPPER_WORD} ){1,3}(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Way|Place|Close|Square|Crescent|Terrace)${END}`;
+const UK = "[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}";
+const AREA = `(?!(?:Regards|Thank|Best|Dear|Sincerely|Yours|Kind|I|My|Please|The|We|It|Call|Phone|Email|Mobile)${END})${UPPER_WORD}(?: ${UPPER_WORD}){0,3}(?: ${UK}|[ \\-][0-9]{4,6})?${END}`;
+const POSTCODE = `(?:[0-9]{5,6}|${UK}|[A-Z]-?[0-9]{1,2}(?:/[0-9]{1,2})?)${END}`; // also Islamabad sectors, such as F-10/3
+const ADDRESS = new RegExp(`(?:${HOME}|${PART}|${ROAD})(?:,[ \\t]*\\n?[ \\t]*(?:${HOME}|${PART}|${ROAD}|${POSTCODE}|${AREA})|[ \\t]{1,2}(?:${HOME}|${PART}))*`, "gu");
+const NUMBERED = new RegExp(`${HOME}|${PART}|${ROAD}`, "gu"), CERTAIN = new RegExp(`${HOME}|${ROAD}`, "u");
+const URDU_ADDRESS = new RegExp(`${START}(?:مکان|فلیٹ|پلاٹ)(?: نمبر)? ?\\p{Nd}{1,5}${END}(?:[،,](?: ?(?!(?:میں|ہے|ہوں|ہیں|کے|پر|سے|اور|کا|کی|کو|نے|تک|رہتا|رہتی)${END})[\\p{L}\\p{N}]+){1,4}${END}){0,4}`, "gu");
+
+/** Texts that are probably street addresses. A person has to confirm each one. */
+export function suggestAddresses(text) {
+  const found = [];
+  for (const m of text.matchAll(ADDRESS)) {
+    // "Room 12" alone can be anything, but "Block 7, Street 3" cannot. "the flat 5" has no capital letter.
+    const parts = m[0].match(NUMBERED).length, commas = m[0].split(",").length - 1;
+    if (parts > 1 || commas > 1 || (CERTAIN.test(m[0]) && (commas || !/^\p{Ll}/u.test(m[0])))) found.push([m.index, m[0].replace(/[ .\-]+$/, "")]);
+  }
+  for (const m of text.matchAll(URDU_ADDRESS)) found.push([m.index, m[0]]);
+  return [...new Set(found.sort((a, b) => a[0] - b[0]).map(([, address]) => address))];
 }
