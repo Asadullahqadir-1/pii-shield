@@ -44,3 +44,24 @@ CASES = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="ut
 def test_shared_cases_also_used_by_the_web_page(case):
     masked, table = mask(case["text"])
     assert masked == case["masked"] and restore(masked, table) == case["text"]
+
+
+def test_likely_names_are_suggested():
+    for case in json.loads((Path(__file__).parent / "names.json").read_text(encoding="utf-8")):
+        assert shield.suggest_names(case["text"]) == case["names"]
+
+
+@pytest.mark.parametrize("label", ["[EMAIL_1]", "[email_1]", "[EMAIL 1]", "[ EMAIL_1 ]", r"\[EMAIL\_1\]", "EMAIL_1"])
+def test_labels_that_the_model_changed_are_still_replaced(label):
+    assert restore(f"To {label}.", {"[EMAIL_1]": "a@b.com"}) == "To a@b.com."
+
+
+def test_names_can_be_hidden_from_the_command_line(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "letter.txt"
+    path.write_text("My name is Ali Raza. Mail ali@example.com. Regards,\nAli Raza", encoding="utf-8")
+    monkeypatch.setattr("sys.argv", ["shield.py", str(path)])
+    shield.main()
+    assert '--words "Ali Raza"' in capsys.readouterr().err
+    monkeypatch.setattr("sys.argv", ["shield.py", str(path), "--words", "Ali Raza"])
+    shield.main()
+    assert capsys.readouterr() == ("My name is [NAME_1]. Mail [EMAIL_1]. Regards,\n[NAME_1]\n", "")

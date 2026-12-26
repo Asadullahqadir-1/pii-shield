@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { mask, restore } from "./shield.js";
+import { mask, restore, suggestNames } from "./shield.js";
 
 const cases = JSON.parse(readFileSync(new URL("../cases.json", import.meta.url), "utf8"));
 
@@ -21,4 +21,30 @@ test("extra words are hidden as whole words, whatever their case", () => {
 
 test("a value the user wants to keep stays visible", () => {
   assert.equal(mask("a@b.com c@d.com", { keep: new Set(["a@b.com"]) }).text, "a@b.com [EMAIL_1]");
+});
+
+const names = JSON.parse(readFileSync(new URL("../names.json", import.meta.url), "utf8"));
+test("likely names are suggested", () => {
+  for (const { text, names: expected } of names) assert.deepEqual(suggestNames(text), expected);
+});
+
+test("labels that the AI changed a little are still replaced", () => {
+  const { table } = mask("a@b.com");
+  for (const label of ["[EMAIL_1]", "**[EMAIL_1]**", "[email_1]", "[EMAIL 1]", "[EMAIL-1]", "[ EMAIL_1 ]", "\\[EMAIL\\_1\\]", "EMAIL_1"])
+    assert.equal(restore(`To ${label}.`, table), label.startsWith("**") ? "To **a@b.com**." : "To a@b.com.");
+  assert.equal(restore("[EMAIL_12] MY_EMAIL_1 [email]", table), "[EMAIL_12] MY_EMAIL_1 [email]");
+});
+
+test("a name inside an email address does not break the address", () => {
+  assert.equal(mask("ali@example.com is Ali", { words: ["ali"] }).text, "[EMAIL_1] is [NAME_1]");
+});
+
+test("a card that stays visible is not hidden again as something else", () => {
+  assert.equal(mask("0300 1234567", { keep: new Set(["0300 1234567"]) }).text, "0300 1234567");
+});
+
+test("long and strange texts stay fast", () => {
+  const started = Date.now();
+  for (const text of ["a.", "1234 ", "a:", "PK36 ", "(0300) ", "passport ", "[EMAIL "]) mask(text.repeat(10_000));
+  assert.ok(Date.now() - started < 10_000);
 });
