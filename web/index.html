@@ -23,7 +23,8 @@
     <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here"></textarea>
     <label class="names" for="words">Names and other words to hide, separated by commas</label>
     <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, House 12">
-    <p class="note">Names and street addresses are not found automatically, so add them here.</p>
+    <div class="note suggestions" id="suggestions" role="status" hidden></div>
+    <p class="note">Only some names are suggested, and street addresses are never found, so add them here.</p>
   </section>
 
   <section class="paper-side">
@@ -52,8 +53,8 @@
 </main>
 
 <footer>
-  <p>Finds emails, phone numbers, bank cards, IBANs, Pakistani CNICs, passport numbers and
-     IP addresses. It can miss unusual formats,
+  <p>Finds emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs,
+     passport numbers and IP addresses. It can miss unusual formats,
      so read the safe copy before you share it.</p>
   <p><a href="https://github.com/Asadullahqadir-1/pii-shield">Source code on GitHub</a></p>
 </footer>

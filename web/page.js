@@ -1,7 +1,7 @@
-import { mask, restore } from "./shield.js";
+import { mask, restore, split, suggestNames } from "./shield.js";
 
 const $ = id => document.getElementById(id);
-const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", PASSPORT: "Passport", IP: "IP address", NAME: "Your word" };
+const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", ACCOUNT: "Account", PASSPORT: "Passport", IP: "IP address", NAME: "Your word" };
 // Everything here is made up. The card and IBAN are published test numbers.
 const SAMPLE = `Dear support,
 
@@ -24,10 +24,9 @@ function el(tag, text, className) {
   return node;
 }
 
-/** Split text around the labels we made, and turn each one into a node. */
+/** Turn each label we made into a node, and leave the rest as text. */
 function draw(target, text, table, make) {
-  const parts = text.split(/(\[[A-Z]+_\d+\])/);
-  target.replaceChildren(...parts.filter(Boolean).map(p => table.has(p) ? make(p) : document.createTextNode(p)));
+  target.replaceChildren(...split(text, table).map(p => p.label ? make(p.label) : document.createTextNode(p)));
 }
 
 function update() {
@@ -59,14 +58,32 @@ function update() {
     row.append(el("span", KINDS[token.slice(1, token.lastIndexOf("_"))]), el("span", value), button);
     return row;
   }));
+  suggest(everything.text);
   updateReply();
+}
+
+/** Offer likely names that are still visible. Nothing is hidden until the person presses a button. */
+function suggest(text) {
+  const names = suggestNames(text);
+  $("suggestions").hidden = !names.length;
+  $("suggestions").replaceChildren(el("span", "Still visible. Is this a name?"), ...names.map(name => {
+    const button = el("button", `Hide ${name}`, "quiet");
+    button.type = "button";
+    button.onclick = () => {
+      $("words").value = [$("words").value.trim().replace(/[,،]+$/, ""), name].filter(Boolean).join(", ");
+      update();
+      ($("suggestions").querySelector("button") ?? $("words")).focus();
+    };
+    return button;
+  }));
 }
 
 function updateReply() {
   const reply = $("reply").value;
   draw($("restored"), reply, current.table, token => el("b", current.table.get(token)));
   $("copyReply").disabled = !reply.trim();
-  const missing = [...current.table.keys()].filter(token => !reply.includes(token));
+  const present = new Set(split(reply, current.table).map(p => p.label));
+  const missing = [...current.table.keys()].filter(token => !present.has(token));
   $("replyNote").textContent = !reply.trim() || !current.table.size ? "" :
     missing.length ? `Not in the reply: ${missing.join(", ")}. That may be fine.` : "Every detail is back in place.";
 }

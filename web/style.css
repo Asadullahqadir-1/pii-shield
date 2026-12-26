@@ -23,6 +23,7 @@ textarea { min-height: 330px; padding: 20px; resize: vertical; }
 input { font: inherit; padding: 10px 14px; }
 ::placeholder { color: #5b6a72; opacity: 1; }
 .names { display: block; font-weight: 700; margin: 18px 0 6px; }
+.suggestions button { padding: 6px 8px; font-size: 15px; white-space: normal; text-align: left; }
 .note { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
 
 /* The one loud thing on the page: a sheet of paper with black marker on it */
