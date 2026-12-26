@@ -24,7 +24,7 @@ input { font: inherit; padding: 10px 14px; }
 ::placeholder { color: #5b6a72; opacity: 1; }
 .names { display: block; font-weight: 700; margin: 18px 0 6px; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 6px 0 0 -10px; }
-.tools .note { margin: 0; }
+.tools .note { margin: 0 0 0 10px; }
 .suggestions button { padding: 6px 8px; font-size: 15px; white-space: normal; text-align: left; }
 .note { margin: 8px 0 0; font-size: 15px; color: var(--soft); }
 

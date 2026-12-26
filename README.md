@@ -8,7 +8,7 @@ Hides personal details before text reaches an AI model, then puts them back in t
 
 There are two versions:
 
-- **Web page** (`web/`): hide details, copy the safe text, then paste the AI's reply to put them
+- **Web page** (`web/`): paste a text or open a Word, PDF or text file, hide details, copy the safe text, then paste the AI's reply to put them
   back. It needs no AI model and no server. A Content Security Policy stops the page from making
   network requests, so pasted text stays in the browser.
 - **Command line** (`shield.py`): does the whole round trip with a free model on your own computer.
@@ -54,6 +54,8 @@ python shield.py letter.txt --hide "House 12, Street 5"       # hides exactly th
   digits, such as `AB1234567`. Account numbers, tax numbers,
   number plates and birth dates need a word such as "account" or "born" in front.
 - On the web page, press **Leave visible** to keep something that was hidden by mistake.
+- From a Word or PDF file only the text is read, without headers and footers, and a scan has no text to
+  read. PDF files are read by [PDF.js](https://mozilla.github.io/pdf.js/), which is included here.
 - Unusual formats can slip through, so read the masked text before sharing it anywhere.
 - The Python and browser versions share one set of test cases (`cases.json` and `suggestions.json`): run `pytest` and
   `node --test`.

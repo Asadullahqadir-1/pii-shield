@@ -1,4 +1,5 @@
 import { mask, restore, split, suggestAddresses, suggestNames } from "./shield.js";
+import { readFile } from "./files.js";
 
 const $ = id => document.getElementById(id);
 const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", ACCOUNT: "Account", PASSPORT: "Passport", IP: "IP address", NAME: "Your word",
@@ -158,6 +159,34 @@ $("input").oninput = $("words").oninput = update;
 $("reply").oninput = updateReply;
 $("copy").onclick = () => copy($("copy"), current.text);
 $("copyReply").onclick = () => copy($("copyReply"), restore($("reply").value, current.table));
+const PROBLEMS = {
+  tooLarge: "That file is too large. Copy the part you need and paste it instead.",
+  noText: "No text was found. If it is a scan or a photo, the page cannot read it.",
+  notReadable: "That file cannot be read. Use a Word (.docx), PDF or text file.",
+  damaged: "That file is damaged, or it is not a real Word or PDF file.",
+  locked: "That PDF needs a password. Open it, copy the text and paste it here.",
+};
+
+async function openFile(file) {
+  if (!file) return;
+  $("pickNote").textContent = `Reading ${file.name}…`;
+  try {
+    const text = await readFile(file);
+    reset(text);
+    $("pickNote").textContent = `Opened ${file.name}. Only its text is used, without pictures.`;
+  } catch (problem) {
+    $("pickNote").textContent = PROBLEMS[problem.code] ?? PROBLEMS.notReadable;
+  }
+}
+
+$("open").onclick = () => $("file").click();
+$("file").onchange = () => { openFile($("file").files[0]); $("file").value = ""; };
+document.ondragover = event => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); };
+document.ondrop = event => {
+  if (!event.dataTransfer.files.length) return;
+  event.preventDefault(); // otherwise the browser leaves the page to show the file
+  openFile(event.dataTransfer.files[0]);
+};
 $("pick").onmousedown = event => event.preventDefault(); // keeps the selection
 $("pick").onclick = hideSelected;
 $("sample").onclick = () => reset(SAMPLE, "Ayesha Khan");

@@ -20,8 +20,10 @@
     <div class="bar"><h2><label for="input">1. Paste your message</label></h2>
       <span><button type="button" class="quiet" id="sample">Use a sample</button>
       <button type="button" class="quiet" id="clear">Clear</button></span></div>
-    <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here"></textarea>
-    <div class="tools"><button type="button" class="quiet" id="pick">Hide selected words</button>
+    <textarea id="input" spellcheck="false" dir="auto" placeholder="Paste a letter, email or chat here, or drop a Word, PDF or text file"></textarea>
+    <div class="tools"><button type="button" class="quiet" id="open">Open a file</button>
+      <input type="file" id="file" accept=".docx,.pdf,.txt,.md,.csv,text/plain" hidden>
+      <button type="button" class="quiet" id="pick">Hide selected words</button>
       <p class="note" id="pickNote" role="status"></p></div>
     <label class="names" for="words">Names to hide, separated by commas</label>
     <input id="words" autocomplete="off" dir="auto" placeholder="Ayesha Khan, Bilal">
