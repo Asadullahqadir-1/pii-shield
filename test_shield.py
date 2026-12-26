@@ -65,3 +65,17 @@ def test_names_can_be_hidden_from_the_command_line(tmp_path, monkeypatch, capsys
     monkeypatch.setattr("sys.argv", ["shield.py", str(path), "--words", "Ali Raza"])
     shield.main()
     assert capsys.readouterr() == ("My name is [NAME_1]. Mail [EMAIL_1]. Regards,\n[NAME_1]\n", "")
+
+
+def test_keys_of_well_known_services_are_hidden():
+    # Put together here, because GitHub blocks files with anything that looks like a real key
+    letters = "abcdefghijklmnopqrstuvwxyz0123456789"
+    for key in ("sk-" + letters, "sk_" + "live_" + letters, "ghp_" + letters, "AKIA" + "ABCDEFGHIJKLMNOP",
+                ".".join(["eyJ" + letters, letters, letters]), "-----BEGIN PRIVATE" + " KEY-----\nabc\n-----END PRIVATE KEY-----"):
+        assert mask(f"Use {key} here")[0] == "Use [SECRET_1] here"
+
+
+def test_chosen_phrases_are_hidden_also_with_an_email_address_inside():
+    text = "House 12, Street 5 (near ali@example.com). Alison"
+    masked, table = mask(text, phrases=[("ADDRESS", "House 12, Street 5"), ("DETAIL", "(near ali@example.com)"), ("DETAIL", "Al")])
+    assert masked == "[ADDRESS_1] [DETAIL_1]. Alison" and restore(masked, table) == text

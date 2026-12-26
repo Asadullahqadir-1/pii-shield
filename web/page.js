@@ -1,7 +1,8 @@
 import { mask, restore, split, suggestNames } from "./shield.js";
 
 const $ = id => document.getElementById(id);
-const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", ACCOUNT: "Account", PASSPORT: "Passport", IP: "IP address", NAME: "Your word" };
+const KINDS = { EMAIL: "Email", PHONE: "Phone", CARD: "Bank card", IBAN: "IBAN", CNIC: "CNIC", ACCOUNT: "Account", PASSPORT: "Passport", IP: "IP address", NAME: "Your word",
+  DOB: "Birth date", TAX: "Tax number", PLATE: "Number plate", SECRET: "Password or key", ADDRESS: "Address", DETAIL: "Your choice" };
 // Everything here is made up. The card and IBAN are published test numbers.
 const SAMPLE = `Dear support,
 

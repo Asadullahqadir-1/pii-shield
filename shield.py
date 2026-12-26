@@ -109,10 +109,42 @@ def is_phone(text: str, before: str, after: str) -> bool:
     return len(groups) <= 4 and min(groups) >= 2 and max(groups) >= 3 and set(groups) != {5} and not years
 
 
+def any_case(word: str) -> str:
+    """"car" also as "Car" and "CAR", inside a pattern where other capital letters matter."""
+    return "".join(f"[{c.upper()}{c}]" if c in "abcdefghijklmnopqrstuvwxyz" else c for c in word)
+
+
 # Order matters: the most specific patterns come first. Lengths are limited to keep strange texts fast.
 # The part called "pre" is needed for the match, but stays visible.
 EMAIL = ("EMAIL", rf"{START}\w[\w.+'’\-]{{0,63}}@[\w\-]{{1,63}}(?:\.[\w\-]{{1,63}}){{1,8}}{END}", None, 0)
+V = r"[^\s\"'“”<>\ue000]"  # anything that can be in a password. \ue000 marks what is hidden already.
+SECRETS = [
+    ("SECRET", r"-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]{1,10000}?-----END [A-Z ]{0,30}PRIVATE KEY-----", None, 0),
+    # Keys that well-known services start in a fixed way
+    ("SECRET", rf"{START}(?:sk-[A-Za-z0-9_\-]{{16,200}}|[sr]k_(?:live|test)_[A-Za-z0-9]{{10,200}}|AKIA[0-9A-Z]{{16}}"
+               r"|gh[pousr]_[A-Za-z0-9]{20,255}|github_pat_[A-Za-z0-9_]{20,255}|glpat-[A-Za-z0-9_\-]{16,200}|hf_[A-Za-z0-9]{20,200}"
+               r"|AIza[A-Za-z0-9_\-]{30,60}|xox[abprs]-[A-Za-z0-9\-]{10,250}"
+               rf"|eyJ[A-Za-z0-9_\-]{{10,4000}}\.[A-Za-z0-9_\-]{{10,4000}}\.[A-Za-z0-9_\-]{{10,4000}}){END}", None, 0),
+    ("SECRET", r"(?P<pre>://[^\s:/@\ue000]{1,100}:)[^\s@/\ue000]{1,200}(?=@)", None, 0),  # https://user:password@example.com
+    ("SECRET", r"(?P<pre>(?<![^\W_])(?:password|passcode|passwd|pwd|(?:api|secret|access)[ _\-]?key|(?:access|auth)[ _\-]?token"
+               rf"|client[ _\-]?secret|token|pin|otp|پاس ورڈ) {{0,3}}[:=] {{0,3}}[\"'“]?){V}{{3,200}}(?<![.,;)])", None, re.IGNORECASE),
+    # Without a colon, only something with a digit in it, so that "password is wrong" stays
+    ("SECRET", r"(?P<pre>(?<![^\W_])(?:password|passcode|pin|otp|(?:verification|security) code|پاس ورڈ)(?: (?:is|was))? {1,3}[\"'“]?)"
+               rf"(?={V}{{0,60}}[0-9]){V}{{4,200}}(?<![.,;)])", None, re.IGNORECASE),
+]
+MONTH = (r"(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}"
+         r"|جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)")
+PLATE_WORD = "|".join(map(any_case, ["vehicle", "car", "plate", "registration", "bike", "motorcycle"]))
 PATTERNS = [
+    ("DOB", rf"(?P<pre>{START}(?:date of birth|birth ?date|birthday|d\.?o\.?b\.?|born|تاریخ پیدائش)[^\n0-9]{{0,15}}?){START}"
+            rf"(?:\d{{4}}(?:[/.]|{G})\d{{1,2}}(?:[/.]|{G})\d{{1,2}}|\d{{1,2}}(?:[/.]|{G})\d{{1,2}}(?:[/.]|{G})(?:\d{{4}}|\d{{2}})"
+            rf"|\d{{1,2}}(?:st|nd|rd|th)?{G}?{MONTH}(?:,| |-){{0,2}}\d{{2,4}}|{MONTH} \d{{1,2}}(?:st|nd|rd|th)?,? \d{{4}}){END}",
+     None, re.IGNORECASE),
+    ("TAX", rf"(?P<pre>{START}(?:ntn|strn|tin|tax (?:number|no|id))[^\n0-9]{{0,12}}?){START}[A-Z]?\d(?:{G}?\d){{5,14}}{END}",
+     not_money, re.IGNORECASE),
+    ("PLATE", rf"(?P<pre>{START}(?:{PLATE_WORD}|گاڑی)[^\n0-9]{{0,20}}?){START}(?!(?:PKR|USD|INR|EUR|GBP|AED|SAR|RS)[ -]?[0-9])"
+              r"(?:[A-Z]{2,4}[ -]?[0-9]{2}[ -][0-9]{3,4}|[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}"
+              rf"|[A-Z]{{2}}[0-9]{{2}} ?[A-Z]{{3}}|[A-Z]{{2,4}}[ -]?[0-9]{{3,4}}){END}", None, 0),
     ("IBAN", rf"{START}[A-Za-z]{{2}}[0-9]{{2}}(?:{G}{{0,2}}[A-Za-z0-9]{{4}}){{2,7}}(?:{G}{{0,2}}[A-Za-z0-9]{{1,3}})?{END}", iban, 0),
     ("CNIC", rf"{START}\d{{5}}{G}{{1,2}}\d{{7}}{G}{{0,2}}\d{END}", None, 0),  # Pakistani national ID
     ("CNIC", rf"{START}\d{{12}}{G}{{0,2}}\d{END}", is_long_id, 0),
@@ -152,14 +184,25 @@ def label_of(m: re.Match) -> str:
     return f"[{(m[1] or m[3]).upper()}_{int(m[2] or m[4])}]"
 
 
-def mask(text: str, words: list[str] = ()) -> tuple[str, dict[str, str]]:
-    """Return the masked text and a table for putting the details back. `words` are extra words to hide."""
-    extra = sorted(filter(None, (w.strip() for w in words)), key=len, reverse=True)
-    names = [("NAME", rf"{START}(?:{'|'.join(map(re.escape, extra))}){END}", None, re.IGNORECASE)] if extra else []
+def any_of(kind: str, phrases: list[str]) -> list[tuple]:
+    """A rule for exactly these phrases. The ends must be whole words, so that hiding "Ali" leaves "Alison" alone."""
+    phrases = sorted(filter(None, (p.strip() for p in phrases)), key=len, reverse=True)
+    whole = [(START if re.match(r"\w", p) else "") + re.escape(p) + (END if re.search(r"\w\Z", p) else "") for p in phrases]
+    return [(kind, f"(?:{'|'.join(whole)})", None, re.IGNORECASE)] if whole else []
+
+
+def mask(text: str, words: list[str] = (), phrases: list[tuple[str, str]] = ()) -> tuple[str, dict[str, str]]:
+    """Return the masked text and a table for putting the details back.
+
+    `words` are names to hide, and `phrases` are pairs of a kind and a text to hide."""
+    kinds = list(dict.fromkeys(kind for kind, _ in phrases))
+    with_at, others = ([rule for kind in kinds for rule in any_of(kind, [p for k, p in phrases if k == kind and ("@" in p) == at])]
+                       for at in (True, False))
+    rules = [*SECRETS, *with_at, EMAIL, *others, *any_of("NAME", words), *PATTERNS]
     used = {label_of(m) for m in LABEL.finditer(text)}  # labels that are already in the text
     table, labels, numbers, spans = {}, {}, {}, []
     rest = text  # found details are blanked out here, so that no later rule finds them again
-    for kind, pattern, valid, flags in [EMAIL, *names, *PATTERNS]:
+    for kind, pattern, valid, flags in rules:
         at, left = 0, []
         for start, end in find(rest, pattern, valid, flags):
             left += [rest[at:start], "\ue000" * (end - start)]

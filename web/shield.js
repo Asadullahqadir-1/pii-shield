@@ -80,10 +80,30 @@ function isPhone(text, before, after) {
   return groups.length <= 4 && Math.min(...groups) >= 2 && Math.max(...groups) >= 3 && groups.some(n => n !== 5) && !years;
 }
 
+/** "car" also as "Car" and "CAR", inside a pattern where other capital letters matter. */
+function anyCase(word) {
+  return [...word].map(c => /[a-z]/.test(c) ? `[${c.toUpperCase()}${c}]` : c).join("");
+}
+
 // Order matters: the most specific patterns come first. Lengths are limited to keep strange texts fast.
 // The part called "pre" is needed for the match, but stays visible.
 const EMAIL = ["EMAIL", `${START}[\\p{L}\\p{N}_][\\p{L}\\p{N}_.+'’\\-]{0,63}@[\\p{L}\\p{N}_\\-]{1,63}(?:\\.[\\p{L}\\p{N}_\\-]{1,63}){1,8}${END}`];
+const V = "[^\\s\"'“”<>\\ue000]"; // anything that can be in a password. \ue000 marks what is hidden already.
+const SECRETS = [
+  ["SECRET", `-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\\s\\S]{1,10000}?-----END [A-Z ]{0,30}PRIVATE KEY-----`],
+  // Keys that well-known services start in a fixed way
+  ["SECRET", `${START}(?:sk-[A-Za-z0-9_\\-]{16,200}|[sr]k_(?:live|test)_[A-Za-z0-9]{10,200}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,255}|github_pat_[A-Za-z0-9_]{20,255}|glpat-[A-Za-z0-9_\\-]{16,200}|hf_[A-Za-z0-9]{20,200}|AIza[A-Za-z0-9_\\-]{30,60}|xox[abprs]-[A-Za-z0-9\\-]{10,250}|eyJ[A-Za-z0-9_\\-]{10,4000}\\.[A-Za-z0-9_\\-]{10,4000}\\.[A-Za-z0-9_\\-]{10,4000})${END}`],
+  ["SECRET", `(?<pre>://[^\\s:/@\\ue000]{1,100}:)[^\\s@/\\ue000]{1,200}(?=@)`], // https://user:password@example.com
+  ["SECRET", `(?<pre>(?<![\\p{L}\\p{N}])(?:password|passcode|passwd|pwd|(?:api|secret|access)[ _\\-]?key|(?:access|auth)[ _\\-]?token|client[ _\\-]?secret|token|pin|otp|پاس ورڈ) {0,3}[:=] {0,3}["'“]?)${V}{3,200}(?<![.,;)])`, null, "giu"],
+  // Without a colon, only something with a digit in it, so that "password is wrong" stays
+  ["SECRET", `(?<pre>(?<![\\p{L}\\p{N}])(?:password|passcode|pin|otp|(?:verification|security) code|پاس ورڈ)(?: (?:is|was))? {1,3}["'“]?)(?=${V}{0,60}[0-9])${V}{4,200}(?<![.,;)])`, null, "giu"],
+];
+const MONTH = "(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6}|جنوری|فروری|مارچ|اپریل|مئی|جون|جولائی|اگست|ستمبر|اکتوبر|نومبر|دسمبر)";
+const PLATE_WORD = ["vehicle", "car", "plate", "registration", "bike", "motorcycle"].map(anyCase).join("|");
 const PATTERNS = [
+  ["DOB", `(?<pre>${START}(?:date of birth|birth ?date|birthday|d\\.?o\\.?b\\.?|born|تاریخ پیدائش)[^\\n0-9]{0,15}?)${START}(?:\\p{Nd}{4}(?:[/.]|${G})\\p{Nd}{1,2}(?:[/.]|${G})\\p{Nd}{1,2}|\\p{Nd}{1,2}(?:[/.]|${G})\\p{Nd}{1,2}(?:[/.]|${G})(?:\\p{Nd}{4}|\\p{Nd}{2})|\\p{Nd}{1,2}(?:st|nd|rd|th)?${G}?${MONTH}(?:,| |-){0,2}\\p{Nd}{2,4}|${MONTH} \\p{Nd}{1,2}(?:st|nd|rd|th)?,? \\p{Nd}{4})${END}`, null, "giu"],
+  ["TAX", `(?<pre>${START}(?:ntn|strn|tin|tax (?:number|no|id))[^\\n0-9]{0,12}?)${START}[A-Z]?\\p{Nd}(?:${G}?\\p{Nd}){5,14}${END}`, notMoney, "giu"],
+  ["PLATE", `(?<pre>${START}(?:${PLATE_WORD}|گاڑی)[^\\n0-9]{0,20}?)${START}(?!(?:PKR|USD|INR|EUR|GBP|AED|SAR|RS)[ -]?[0-9])(?:[A-Z]{2,4}[ -]?[0-9]{2}[ -][0-9]{3,4}|[A-Z]{2}[ -]?[0-9]{1,2}[ -]?[A-Z]{1,3}[ -]?[0-9]{4}|[A-Z]{2}[0-9]{2} ?[A-Z]{3}|[A-Z]{2,4}[ -]?[0-9]{3,4})${END}`],
   ["IBAN", `${START}[A-Za-z]{2}[0-9]{2}(?:${G}{0,2}[A-Za-z0-9]{4}){2,7}(?:${G}{0,2}[A-Za-z0-9]{1,3})?${END}`, iban],
   ["CNIC", `${START}\\p{Nd}{5}${G}{1,2}\\p{Nd}{7}${G}{0,2}\\p{Nd}${END}`],
   ["CNIC", `${START}\\p{Nd}{12}${G}{0,2}\\p{Nd}${END}`, isLongId],
@@ -118,10 +138,17 @@ const labelOf = m => `[${(m[1] ?? m[3]).toUpperCase()}_${Number(plain(m[2] ?? m[
 
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Returns { text, table }. `words` are extra words to hide; `keep` holds values to leave visible. */
-export function mask(text, { words = [], keep = new Set() } = {}) {
-  const list = words.map(w => w.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
-  const rules = [EMAIL, ...(list.length ? [["NAME", `${START}(?:${list.map(escape).join("|")})${END}`, null, "giu"]] : []), ...PATTERNS];
+// The ends must be whole words, so that hiding "Ali" leaves "Alison" alone
+const whole = phrase => (/^[\p{L}\p{N}_]/u.test(phrase) ? START : "") + escape(phrase) + (/[\p{L}\p{N}_]$/u.test(phrase) ? END : "");
+const anyOf = (kind, phrases) => phrases.length ? [[kind, `(?:${phrases.map(whole).join("|")})`, null, "giu"]] : [];
+
+/** Returns { text, table }. `words` are names to hide, `phrases` are [kind, text] pairs to hide,
+    and `keep` holds values to leave visible. */
+export function mask(text, { words = [], phrases = [], keep = new Set() } = {}) {
+  const longestFirst = list => list.map(w => w.trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  const chosen = hasAt => [...new Set(phrases.map(([kind]) => kind))].flatMap(kind =>
+    anyOf(kind, longestFirst(phrases.filter(p => p[0] === kind && p[1].includes("@") === hasAt).map(p => p[1]))));
+  const rules = [...SECRETS, ...chosen(true), EMAIL, ...chosen(false), ...anyOf("NAME", longestFirst(words)), ...PATTERNS];
   const used = new Set([...text.matchAll(LABEL)].map(labelOf)); // labels that are already in the text
   const table = new Map(), labels = new Map(), next = {}, spans = [];
   let rest = text; // found details are blanked out here, so that no later rule finds them again

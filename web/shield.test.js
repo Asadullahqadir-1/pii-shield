@@ -48,3 +48,18 @@ test("long and strange texts stay fast", () => {
   for (const text of ["a.", "1234 ", "a:", "PK36 ", "(0300) ", "passport ", "[EMAIL "]) mask(text.repeat(10_000));
   assert.ok(Date.now() - started < 10_000);
 });
+
+test("keys of well-known services are hidden", () => {
+  // Put together here, because GitHub blocks files with anything that looks like a real key
+  const letters = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const keys = ["sk-" + letters, "sk_" + "live_" + letters, "ghp_" + letters, "AKIA" + "ABCDEFGHIJKLMNOP",
+    ["eyJ" + letters, letters, letters].join("."), "-----BEGIN PRIVATE" + " KEY-----\nabc\n-----END PRIVATE KEY-----"];
+  for (const key of keys) assert.equal(mask(`Use ${key} here`).text, "Use [SECRET_1] here");
+});
+
+test("chosen phrases are hidden, also with an email address inside", () => {
+  const phrases = [["ADDRESS", "House 12, Street 5"], ["DETAIL", "(near ali@example.com)"], ["DETAIL", "Al"]];
+  const { text, table } = mask("House 12, Street 5 (near ali@example.com). Alison", { phrases });
+  assert.equal(text, "[ADDRESS_1] [DETAIL_1]. Alison");
+  assert.equal(restore(text, table), "House 12, Street 5 (near ali@example.com). Alison");
+});
