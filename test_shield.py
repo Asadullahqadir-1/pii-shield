@@ -90,3 +90,9 @@ def test_an_address_can_be_hidden_from_the_command_line(tmp_path, monkeypatch, c
     monkeypatch.setattr("sys.argv", ["shield.py", str(path), "--words", "Ali", "--hide", "House 12, Street 5, Lahore"])
     shield.main()
     assert capsys.readouterr() == ("Send it to [DETAIL_1] today\n", "")
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
+def test_files_from_notepad(tmp_path, encoding):
+    (tmp_path / "a.txt").write_text("\u0641\u0648\u0646 0300 1234567", encoding=encoding)
+    assert shield.read(tmp_path / "a.txt") == "\u0641\u0648\u0646 0300 1234567"

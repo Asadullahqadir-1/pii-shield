@@ -340,6 +340,12 @@ def ask_privately(instruction: str, text: str, words: list[str] = (), phrases: l
     return restore(reply, table)
 
 
+def read(path: Path) -> str:
+    """Notepad can save UTF-16, which it calls Unicode, and can put an invisible mark at the start of UTF-8."""
+    data = path.read_bytes()
+    return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
+
+
 def main():
     args, words, phrases = sys.argv[1:], [], []
     while len(args) > 2 and args[-2] in ("--words", "--hide"):
@@ -350,7 +356,7 @@ def main():
         args = args[:-2]
     if len(args) not in (1, 2) or args[-1].startswith("--"):
         sys.exit(__doc__)
-    text = Path(args[0]).read_text(encoding="utf-8")
+    text = read(Path(args[0]))
     masked = mask(text, words, phrases)[0]
     names, addresses = suggest_names(masked), suggest_addresses(masked)
     if names or addresses:
