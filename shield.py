@@ -1,5 +1,8 @@
 """Usage: python shield.py letter.txt "Rewrite this politely" [--words "Ayesha Khan, Bilal"] [--hide "House 12, Street 5"]
-       python shield.py letter.txt            only shows the masked text"""
+       python shield.py letter.txt            only shows the masked text
+       python shield.py letter.txt --keep letter.private.json      also keeps the hidden details in a file
+       python shield.py reply.txt --restore letter.private.json    puts them back into a reply from any AI"""
+import json
 import re
 import sys
 from collections.abc import Iterator
@@ -346,18 +349,37 @@ def read(path: Path) -> str:
     return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig")
 
 
+def read_table(path: Path) -> dict[str, str]:
+    try:
+        table = json.loads(read(path))
+    except json.JSONDecodeError:
+        table = None
+    if not isinstance(table, dict) or not all(isinstance(v, str) for v in table.values()):
+        raise ValueError(f"{path} was not written by --keep.")
+    return table
+
+
 def main():
-    args, words, phrases = sys.argv[1:], [], []
-    while len(args) > 2 and args[-2] in ("--words", "--hide"):
+    args, words, phrases, keep = sys.argv[1:], [], [], None
+    if len(args) == 3 and args[1] == "--restore":
+        print(restore(read(Path(args[0])), read_table(Path(args[2]))))
+        return
+    while len(args) > 2 and args[-2] in ("--words", "--hide", "--keep"):
         if args[-2] == "--words":
             words += re.split(r"[,،\n]", args[-1])
+        elif args[-2] == "--keep":
+            keep = Path(args[-1])
         else:
             phrases.append(("DETAIL", args[-1]))
         args = args[:-2]
     if len(args) not in (1, 2) or args[-1].startswith("--"):
         sys.exit(__doc__)
     text = read(Path(args[0]))
-    masked = mask(text, words, phrases)[0]
+    masked, table = mask(text, words, phrases)
+    if keep:
+        with keep.open("x", encoding="utf-8") as file:  # "x" never replaces a file
+            json.dump(table, file, indent=2, ensure_ascii=False)
+        print(f"The hidden details are in {keep}. Do not share that file.\n", file=sys.stderr)
     names, addresses = suggest_names(masked), suggest_addresses(masked)
     if names or addresses:
         options = ([f'--words "{", ".join(names)}"'] if names else []) + [f'--hide "{" ".join(a.split())}"' for a in addresses]

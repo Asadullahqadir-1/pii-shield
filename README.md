@@ -35,6 +35,16 @@ python shield.py letter.txt --words "Ayesha Khan, Bilal"      # hides these name
 python shield.py letter.txt --hide "House 12, Street 5"       # hides exactly this text
 ```
 
+To use an AI on a website, hide the details first and put them back afterwards:
+
+```
+python shield.py letter.txt --keep letter.private.json
+python shield.py reply.txt --restore letter.private.json
+```
+
+Copy the masked text into the website, and save its reply as `reply.txt`. The `.private.json` file holds
+your real details, so never share it. Git ignores files with that ending.
+
 ## How it works
 
 1. Patterns find emails, phone numbers, bank cards, bank accounts, IBANs, Pakistani CNICs, passport

@@ -96,3 +96,19 @@ def test_an_address_can_be_hidden_from_the_command_line(tmp_path, monkeypatch, c
 def test_files_from_notepad(tmp_path, encoding):
     (tmp_path / "a.txt").write_text("\u0641\u0648\u0646 0300 1234567", encoding=encoding)
     assert shield.read(tmp_path / "a.txt") == "\u0641\u0648\u0646 0300 1234567"
+
+
+def test_details_come_back_into_a_reply_from_another_ai(tmp_path, monkeypatch, capsys):
+    def run(*args):
+        monkeypatch.setattr("sys.argv", ["shield.py", *map(str, args)])
+        shield.main()
+        return capsys.readouterr().out
+    letter, table, reply = (tmp_path / n for n in ("letter.txt", "letter.private.json", "reply.txt"))
+    letter.write_text("Write to ali@example.com", encoding="utf-8")
+    assert run(letter, "--keep", table) == "Write to [EMAIL_1]\n"
+    reply.write_text("Dear [email 1]", encoding="utf-8")
+    assert run(reply, "--restore", table) == "Dear ali@example.com\n"
+    with pytest.raises(FileExistsError):
+        run(letter, "--keep", table)
+    with pytest.raises(ValueError, match="--keep"):
+        run(reply, "--restore", letter)
